@@ -1,0 +1,5 @@
+# Normalize everything to LF...
+* text=auto eol=lf
+# ...except encoding fixtures: they intentionally contain CRLF / BOM / legacy-codepage bytes.
+# Git must never touch them (byte-exact test data for the gold-set runner).
+tests/fixtures/** -text

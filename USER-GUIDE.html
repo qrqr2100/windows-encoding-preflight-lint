@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>windows-encoding-preflight-lint — User Guide</title>
+<style>
+  :root {
+    --navy: #0f1e3d;
+    --navy-2: #17305c;
+    --ink: #1c2430;
+    --muted: #5a6572;
+    --line: #d9e0ea;
+    --bg: #f6f8fb;
+    --card: #ffffff;
+    --accent: #2f6df0;
+    --block: #c0392b;
+    --warn: #b7791f;
+    --code-bg: #0f1e3d;
+    --code-ink: #e8eef8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    color: var(--ink);
+    background: var(--bg);
+    line-height: 1.65;
+  }
+  header {
+    background: linear-gradient(135deg, var(--navy) 0%, var(--navy-2) 100%);
+    color: #fff;
+    padding: 40px 24px;
+  }
+  header .wrap { max-width: 860px; margin: 0 auto; }
+  header h1 { margin: 0 0 8px; font-size: 1.75rem; letter-spacing: -0.02em; }
+  header p { margin: 0; color: #b9c7e6; font-size: 1.02rem; }
+  main { max-width: 860px; margin: 0 auto; padding: 32px 24px 64px; }
+  section { margin-bottom: 40px; }
+  h2 {
+    font-size: 1.3rem; color: var(--navy); margin: 0 0 14px;
+    padding-bottom: 8px; border-bottom: 2px solid var(--line);
+  }
+  h3 { font-size: 1.05rem; color: var(--navy-2); margin: 24px 0 8px; }
+  p { margin: 10px 0; }
+  ul { margin: 10px 0; padding-left: 22px; }
+  li { margin: 4px 0; }
+  code {
+    background: #eef1f6; color: #0f1e3d; padding: 1px 6px;
+    border-radius: 4px; font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    font-size: 0.9em;
+  }
+  pre {
+    background: var(--code-bg); color: var(--code-ink);
+    padding: 16px 18px; border-radius: 8px; overflow-x: auto;
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    font-size: 0.86rem; line-height: 1.5;
+  }
+  pre code { background: none; color: inherit; padding: 0; }
+  .table-wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 0.92rem; }
+  th, td { border: 1px solid var(--line); padding: 8px 11px; text-align: left; vertical-align: top; }
+  th { background: #eef2f8; color: var(--navy); font-weight: 600; }
+  .badge { display: inline-block; font-size: 0.78rem; font-weight: 700; padding: 1px 7px; border-radius: 4px; }
+  .badge.block { background: #fbe9e7; color: var(--block); }
+  .badge.warn { background: #fbf1dc; color: var(--warn); }
+  .note {
+    background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--accent);
+    padding: 12px 16px; border-radius: 6px; margin: 14px 0; color: var(--ink);
+  }
+  .summary-card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+    padding: 4px 20px; box-shadow: 0 1px 3px rgba(15,30,61,0.05);
+  }
+  footer { max-width: 860px; margin: 0 auto; padding: 24px; color: var(--muted); font-size: 0.85rem; border-top: 1px solid var(--line); }
+  @media (prefers-color-scheme: dark) {
+    :root { --ink: #e6ebf2; --bg: #0c1424; --card: #131f36; --line: #26324a; --muted: #9aa7bd; --navy: #0a1730; }
+    body { background: var(--bg); }
+    code { background: #1c2942; color: #cfe0ff; }
+    th { background: #1a2740; color: #cfe0ff; }
+    .summary-card { box-shadow: none; }
+    .note { background: #131f36; }
+    .badge.block { background: #3a1b17; }
+    .badge.warn { background: #3a2f15; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>windows-encoding-preflight-lint</h1>
+    <p>Windows encoding preflight linter + autofixer &middot; User Guide</p>
+  </div>
+</header>
+<main>
+
+  <section>
+    <h2>1. At a glance</h2>
+    <div class="summary-card table-wrap">
+      <table>
+        <tr><th>What this tool does</th><td>Statically scans <code>.ps1</code>, <code>.bat</code>, <code>.cmd</code>, <code>.py</code> and <code>.sh</code> files for Windows CJK / legacy-codepage encoding crash points before you ship</td></tr>
+        <tr><th>Detection rules</th><td>7 (2 BLOCK + 5 WARN)</td></tr>
+        <tr><th>Autofix (<code>--fix</code>)</th><td>Repairs 4 of the rules directly (built into the same file)</td></tr>
+        <tr><th>Default behavior</th><td>dry-run (no file changes) — files are modified only with an explicit <code>--fix</code></td></tr>
+        <tr><th>Dependencies</th><td>Python standard library only. No external packages to install</td></tr>
+        <tr><th>Exit codes</th><td>0 = pass / 1 = BLOCK violation / 2 = argument error</td></tr>
+      </table>
+    </div>
+    <p>What this tool catches are the encoding crashes that <strong>only surface after deployment</strong>. Everything looks fine in the development environment (macOS, Linux, English Windows) — and then breaks on a user's machine running Korean, Japanese or Chinese Windows. The goal is to block those failures before you ship.</p>
+  </section>
+
+  <section>
+    <h2>2. Why you need it</h2>
+    <p>Windows machines in CJK locales default to legacy codepages — CP949 (Korean), 932 (Japanese), 936 (Simplified Chinese). In those environments the following can blow up.</p>
+    <ul>
+      <li>PowerShell 5.1 can misinterpret a <code>.ps1</code> without the UTF-8 BOM (the 3-byte marker at the start of the file) using the legacy codepage (e.g. CP949). A single non-ASCII comment can cause a parse error at run time.</li>
+      <li>A <code>.sh</code> file with Windows line endings (<code>\r\n</code>) mixed in makes bash fail with <code>bad interpreter</code>-style errors.</li>
+      <li>Printing non-ASCII text without <code>chcp 65001</code> / <code>$OutputEncoding</code> configured can garble the console.</li>
+      <li>Python <code>open()</code> defaults to the runtime locale encoding. Korean Windows returns CP949, so reading a UTF-8 file can raise <code>UnicodeDecodeError</code>.</li>
+    </ul>
+    <p>These failures <strong>do not reproduce on the developer's machine and are discovered through user bug reports</strong>. A static pre-deployment check is effectively the only line of defense.</p>
+    <p><strong>Who it is for:</strong> developers shipping CLI kits, scripts and tools to audiences that include users on CJK or other legacy-codepage Windows. Even if you develop on macOS/Linux, you need this tool if your deployment targets include those users.</p>
+  </section>
+
+  <section>
+    <h2>3. Requirements</h2>
+    <div class="table-wrap">
+      <table>
+        <tr><th>Python</th><td>3.7+ (uses <code>@dataclass</code>)</td></tr>
+        <tr><th>External packages</th><td>None (standard library only)</td></tr>
+        <tr><th>Files</th><td>The single file <code>enc_preflight.py</code> (detection + the <code>--fix</code> autofixer built in)</td></tr>
+        <tr><th>Operating system</th><td>Unrestricted — runs on any OS</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>4. Install</h2>
+    <p>There is no installation step. Drop the single <code>enc_preflight.py</code> file into your repository root and run it.</p>
+    <pre><code>python enc_preflight.py</code></pre>
+    <p>Running without a path argument prints the usage message and returns exit code 2 (argument error). That is the basic "the file exists and Python read it" check.</p>
+  </section>
+
+  <section>
+    <h2>5. Quick start</h2>
+    <h3>5-1. Run detection (default &middot; no file changes)</h3>
+    <pre><code># Scan a whole directory
+python enc_preflight.py ./dist
+
+# Scan a single file
+python enc_preflight.py install.ps1
+
+# Multiple paths
+python enc_preflight.py ./dist ./scripts</code></pre>
+
+    <p><strong>Success evidence — no violations:</strong></p>
+    <pre><code>[OK] No encoding violations.</code></pre>
+    <p>Exit code 0.</p>
+
+    <p><strong>Success evidence — violations present:</strong></p>
+    <pre><code>=== enc_preflight results: 1 BLOCK / 2 WARN ===
+
+[BLOCK] BOM-MISSING  install.ps1
+       install.ps1: UTF-8 BOM missing. PowerShell 5.1 may misinterpret this file as CP949 and crash. Prepend 0xEF 0xBB 0xBF (UTF-8 BOM) as the first 3 bytes of the file.
+
+[WARN] CRLF-LF-MIXED  deploy.sh
+       deploy.sh: CRLF line endings in a .sh file. May trigger 'bad interpreter' errors in bash.
+
+Total: BLOCK 1 / WARN 2
+BLOCK violations present. Fix before shipping.</code></pre>
+    <p>Exit code 1.</p>
+
+    <h3>5-2. Exit code contract</h3>
+    <div class="table-wrap">
+      <table>
+        <tr><th>Exit code</th><th>Meaning</th><th>Violation state</th></tr>
+        <tr><td><code>0</code></td><td>Pass</td><td>No violations, or WARN only</td></tr>
+        <tr><td><code>1</code></td><td>Fail</td><td>One or more BLOCK violations — CI failure / commit blocked</td></tr>
+        <tr><td><code>2</code></td><td>Argument error</td><td>Run without a path — never occurs under hook/CI operation</td></tr>
+      </table>
+    </div>
+    <p>WARN is reported but never blocks. Only BLOCK blocks.</p>
+  </section>
+
+  <section>
+    <h2>6. Usage &middot; modes</h2>
+    <h3>6-1. Detection mode (default)</h3>
+    <p>The default mode, without <code>--fix</code>. Files are read only and <strong>never modified.</strong> All 7 rules below are checked.</p>
+    <div class="table-wrap">
+      <table>
+        <tr><th>Rule ID</th><th>What it catches</th><th>Targets</th><th>Severity</th></tr>
+        <tr><td><code>BOM-MISSING</code></td><td><code>.ps1</code> missing the UTF-8 BOM</td><td><code>.ps1</code></td><td><span class="badge block">BLOCK</span></td></tr>
+        <tr><td><code>CP949-NON-ASCII</code></td><td>Non-ASCII bytes (0x80 and above)</td><td><code>.bat</code>&middot;<code>.cmd</code></td><td><span class="badge block">BLOCK</span></td></tr>
+        <tr><td><code>CRLF-LF-MIXED</code></td><td>Mixed CRLF/LF line endings, or CRLF in a <code>.sh</code></td><td><code>.sh</code>&middot;<code>.py</code>&middot;<code>.ps1</code>&middot;<code>.bat</code></td><td><span class="badge warn">WARN</span></td></tr>
+        <tr><td><code>PS-NO-CHCP</code></td><td>Missing <code>chcp 65001</code> or <code>[Console]::OutputEncoding</code></td><td><code>.ps1</code></td><td><span class="badge warn">WARN</span></td></tr>
+        <tr><td><code>PS-NO-OUTPUTENCODING</code></td><td>Missing <code>$OutputEncoding</code></td><td><code>.ps1</code></td><td><span class="badge warn">WARN</span></td></tr>
+        <tr><td><code>UNICODE-BLOCK-CHAR</code></td><td>Box-drawing, block-element and emoji characters</td><td><code>.ps1</code>&middot;<code>.bat</code>&middot;<code>.py</code>&middot;<code>.sh</code></td><td><span class="badge warn">WARN</span></td></tr>
+        <tr><td><code>PY-NO-ENCODING-DECL</code></td><td><code>open()</code> calls missing the <code>encoding=</code> argument</td><td><code>.py</code></td><td><span class="badge warn">WARN</span></td></tr>
+      </table>
+    </div>
+    <p><strong>The 2 BLOCK rules return exit code 1, so CI/pre-commit hooks block. The 5 WARN rules are reported only and never block.</strong></p>
+
+    <h3>6-2. Autofixer <code>--fix</code> mode</h3>
+    <p>Without <code>--fix</code> you get a dry-run (preview only) — no files touched. Only an explicit <code>--fix</code> modifies files.</p>
+    <pre><code># dry-run: just a preview of what would change (no file changes)
+python enc_preflight.py ./dist
+
+# actually fix (backups created automatically, then files modified)
+python enc_preflight.py --fix ./dist
+
+# fix + before/after diff output
+python enc_preflight.py --fix --diff ./dist
+
+# fix without creating backup files
+python enc_preflight.py --fix --no-backup ./dist</code></pre>
+
+    <p><strong>Success evidence after <code>--fix</code>:</strong></p>
+    <pre><code>[enc_preflight --fix] Modifying files. Backups=on
+[BACKUP] install.ps1 -> install.ps1.bak
+[FIX] install.ps1 - BOM-MISSING: prepend 3-byte UTF-8 BOM
+[BACKUP] deploy.sh -> deploy.sh.bak
+[FIX] deploy.sh - CRLF-LF-MIXED: normalize \r\n -> \n (42 lines)
+
+=== Re-verification ===
+[OK] Remaining violations for the 4 auto-fix rules: 0 (fix complete)</code></pre>
+
+    <p><strong>What the autofixer repairs and what it excludes:</strong> only 4 rules modify files. The other 3 are reported only, and files are never touched.</p>
+    <div class="table-wrap">
+      <table>
+        <tr><th>Rule ID</th><th>Autofix</th><th>Fix action / reason for exclusion</th></tr>
+        <tr><td><code>BOM-MISSING</code></td><td>Yes</td><td>Prepend the 3-byte UTF-8 BOM (<code>0xEF 0xBB 0xBF</code>) to the <code>.ps1</code> file</td></tr>
+        <tr><td><code>CRLF-LF-MIXED</code></td><td>Yes</td><td>Normalize every <code>\r\n</code> in the file to <code>\n</code></td></tr>
+        <tr><td><code>PS-NO-CHCP</code></td><td>Yes</td><td>Insert a <code>chcp 65001 | Out-Null</code> line at the <code>.ps1</code> entry point</td></tr>
+        <tr><td><code>PS-NO-OUTPUTENCODING</code></td><td>Yes</td><td>Insert a <code>$OutputEncoding = [System.Text.Encoding]::UTF8</code> line at the <code>.ps1</code> entry point</td></tr>
+        <tr><td><code>CP949-NON-ASCII</code></td><td><strong>Excluded</strong></td><td>Removing non-ASCII bytes can destroy source intent — human judgment required</td></tr>
+        <tr><td><code>UNICODE-BLOCK-CHAR</code></td><td><strong>Excluded</strong></td><td>Character substitution requires judgment about meaning</td></tr>
+        <tr><td><code>PY-NO-ENCODING-DECL</code></td><td><strong>Excluded</strong></td><td>Source modification requires human judgment</td></tr>
+      </table>
+    </div>
+
+    <div class="note">
+      <strong><code>--fix</code> safety design</strong>
+      <ul>
+        <li><strong>Dry-run by default</strong>: running without <code>--fix</code> never modifies a file.</li>
+        <li><strong>Automatic backups</strong>: <code>--fix</code> writes a <code>.bak</code> file next to each original before modifying it (skip with <code>--no-backup</code>).</li>
+        <li><strong>Idempotent by design</strong>: running <code>--fix</code> twice on an already-fixed file changes nothing the second time.</li>
+        <li><strong>Fixed fix order</strong>: applied as <code>BOM-MISSING → CRLF-LF-MIXED → PS-NO-CHCP → PS-NO-OUTPUTENCODING</code>. The BOM is handled first so the PS entry-point insertion positions are computed correctly.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <h2>7. Reading the results</h2>
+    <h3>7-1. Reading detection-mode output</h3>
+    <p>The format of each output line:</p>
+    <pre><code>[severity] RULE-ID  file-path:line
+         message</code></pre>
+    <p>File-level violations (BOM-MISSING, CRLF-LF-MIXED, ...) carry no line number. <strong>BLOCK violations must be fixed before you ship.</strong> WARN is advisory — the developer decides whether to fix.</p>
+
+    <h3>7-2. When a detect-only rule (one of 3) fires</h3>
+    <p><code>CP949-NON-ASCII</code>, <code>UNICODE-BLOCK-CHAR</code> and <code>PY-NO-ENCODING-DECL</code> are never auto-fixed. Even with <code>--fix</code>, these violations persist through the rescan — <strong>that is normal.</strong> The source must be reviewed and repaired manually.</p>
+    <ul>
+      <li><code>CP949-NON-ASCII</code>: replace the non-ASCII text in the <code>.bat</code>/<code>.cmd</code> with ASCII, or decide as a human how to remove/replace those bytes.</li>
+      <li><code>PY-NO-ENCODING-DECL</code>: make the encoding explicit, e.g. <code>open('file', encoding='utf-8')</code>.</li>
+      <li><code>UNICODE-BLOCK-CHAR</code>: confirm the character is intentional, then replace with an ASCII equivalent or accept the WARN.</li>
+    </ul>
+    <p>Detailed fixes per rule are in the bundled <code>FIX-GUIDE.md</code>.</p>
+  </section>
+
+  <section>
+    <h2>8. CI &middot; pre-commit hook integration</h2>
+    <p><strong>Minimal pre-commit hook wiring</strong> (<code>.pre-commit-config.yaml</code>):</p>
+    <pre><code>repos:
+  - repo: local
+    hooks:
+      - id: windows-encoding-preflight
+        name: Windows Encoding Preflight Lint
+        entry: python enc_preflight.py
+        language: system
+        files: '\.(ps1|bat|cmd|py|sh)$'
+        pass_filenames: true</code></pre>
+    <pre><code>pip install pre-commit
+pre-commit install</code></pre>
+
+    <p><strong>Minimal GitHub Actions wiring</strong> (<code>.github/workflows/encoding-preflight.yml</code>):</p>
+    <pre><code>name: Windows Encoding Preflight
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+jobs:
+  encoding-preflight:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Run encoding preflight
+        run: python enc_preflight.py .</code></pre>
+    <p>Why <code>ubuntu-latest</code>: on <code>windows-latest</code>, <code>actions/checkout</code> can convert LF files to CRLF at checkout, flooding you with false-positive <code>CRLF-LF-MIXED</code> WARNs. GitHub Actions automatically fails the step on exit code 1. See the bundled <code>CI-INTEGRATION.md</code> for details.</p>
+  </section>
+
+  <section>
+    <h2>9. One-line summary</h2>
+    <p>Before you ship, one line — <code>python enc_preflight.py ./dist</code> — scans every Windows legacy-codepage encoding crash point. If a BLOCK appears, stop the release and fix it. Add <code>--fix</code> and 4 of the rules are repaired automatically.</p>
+  </section>
+
+</main>
+<footer>
+  windows-encoding-preflight-lint &middot; Copyright (c) Solo Bare Ground &middot; see the bundled LICENSE for license terms
+</footer>
+</body>
+</html>

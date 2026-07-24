@@ -1,0 +1,71 @@
+# NOTICE
+
+## 1. Copyright
+
+Copyright (c) 2026 Solo Bare Ground
+
+See the bundled `LICENSE` file for the license terms.
+
+---
+
+## 2. Independent design notice
+
+This linter (windows-encoding-preflight-lint) is not a clone, derivative, or
+reverse-engineering result of any existing OSS or commercial product in the
+Windows encoding crash detection/autofix category.
+
+Its core design was extracted directly from BOM traps and CP949 parser crash
+patterns encountered while actually shipping scripts and CLI kits to Windows
+PowerShell 5.1 / CP949-locale environments. It is an original implementation
+whose goldset fixtures are designed around the encoding crash patterns observed
+when deploying BOM-less `.ps1` and CP949-encoded `.bat` files.
+
+---
+
+## 3. Third-party component notices
+
+### 3-A. Standard library only — no bundled third-party components
+
+The Python module in this kit (`enc_preflight.py`, the linter with the `--fix`
+autofixer built in) uses only the following standard library modules shipped
+with the Python interpreter.
+
+| Module | Purpose |
+|---|---|
+| `sys` | entry-point exit codes, stderr output |
+| `os` | path-handling support |
+| `re` | regex-based rule patterns |
+| `ast` | AST-based open() check for the PY-NO-ENCODING-DECL rule |
+| `shutil` | backup file copies for the autofixer |
+| `difflib` | autofixer `--diff` output |
+| `argparse` | CLI argument handling (`--fix`, `--no-backup`, `--diff`) |
+| `pathlib.Path` | file/directory traversal, byte reads/writes |
+| `collections` | per-file violation grouping |
+| `dataclasses` | the `Violation`, `RuleResult` and `FixResult` data models |
+| `typing` | type hints (`Callable`, `List`, `Optional`, `Tuple`) |
+
+All of these are components of the Python standard library.
+The kit runs on a plain Python 3 interpreter with no `pip install`.
+There are no third-party package imports such as `yaml`/`pyyaml`.
+
+### 3-B. Other third-party components
+
+No third-party libraries or assets are bundled.
+
+---
+
+## 4. Runtime external-tool transparency
+
+This linter reads the files and directories you point it at (scan mode), or
+reads and writes them (`--fix` autofix mode). There is no outbound network
+traffic, no remote API calls, and no telemetry.
+
+This linter is not affiliated with or officially endorsed by Anthropic or
+Claude Code.
+
+---
+
+## 5. Relationship to other products
+
+This linter (windows-encoding-preflight-lint) is an independent product,
+separate from any other kit. It shares no code or license with them.

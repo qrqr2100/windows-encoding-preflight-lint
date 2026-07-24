@@ -1,0 +1,12 @@
+# .pre-commit-config.yaml
+# repository-local hook (official pre-commit.com style)
+repos:
+  - repo: local
+    hooks:
+      - id: windows-encoding-preflight
+        name: Windows Encoding Preflight Lint
+        entry: python enc_preflight.py
+        language: system          # use the system python, no separate virtualenv (this linter is stdlib-only)
+        files: '\.(ps1|bat|cmd|py|sh)$'   # run the hook only on these extensions
+        pass_filenames: true      # changed file paths are appended as arguments to entry (default)
+        # Non-zero exit code blocks the commit. BLOCK -> 1 -> hook fails.

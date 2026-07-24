@@ -1,0 +1,3 @@
+﻿# UTF-8 BOM 있음
+Write-Host "설치를 시작합니다"
+Write-Host "완료."

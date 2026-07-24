@@ -1,0 +1,28 @@
+# .github/workflows/encoding-preflight.yml
+name: Windows Encoding Preflight
+
+on:
+  push:
+    branches:
+      - main
+      - 'releases/**'
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  encoding-preflight:
+    runs-on: ubuntu-latest       # windows-latest can produce false positives: checkout converts LF -> CRLF (see CI-INTEGRATION.md)
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Run encoding preflight
+        run: python enc_preflight.py .
+        # Exit code contract: 0 = pass / 1 = BLOCK present -> step fails.
+        # GitHub Actions automatically fails a run step that returns non-zero.
